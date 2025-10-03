@@ -1,26 +1,29 @@
-"use server"
+"use server";
 
 import { db } from "@/lib/prisma";
+import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { format } from "date-fns";
 
 const PLAN_CREDITS = {
   free_user: 0, 
-  standard: 10, 
+  standard: 10,
   premium: 24, 
 };
 
 const APPOINTMENT_CREDIT_COST = 2;
 
-export async function checkcredit(user){
-  
-    try {
-        
-        if(!user){
-            return null;
-        } 
-        if(!user.role !== "PATIENT"){
-            return null
-        }
+export async function checkcredit(user) {
+  try {
+    if (!user) {
+      return null;
+    }
+
+    if (user.role !== "PATIENT") {
+      return user;
+    }
+
+    const { has } = await auth();
 
     const hasBasic = has({ plan: "free_user" });
     const hasStandard = has({ plan: "standard" });
@@ -72,6 +75,7 @@ export async function checkcredit(user){
         },
       });
 
+      // Update user's credit balance
       const updatedUser = await tx.user.update({
         where: {
           id: user.id,
@@ -89,11 +93,14 @@ export async function checkcredit(user){
     revalidatePath("/doctors");
     revalidatePath("/appointments");
 
-    } catch (error) {
-        
-    }
-
-
+    return updatedUser;
+  } catch (error) {
+    console.error(
+      "Failed to check subscription and allocate credits:",
+      error.message
+    );
+    return null;
+  }
 }
 
 export async function deductCreditsForAppointment(userId, doctorId) {
@@ -127,7 +134,7 @@ export async function deductCreditsForAppointment(userId, doctorId) {
         data: {
           userId: doctor.id,
           amount: APPOINTMENT_CREDIT_COST,
-          type: "APPOINTMENT_DEDUCTION",
+          type: "APPOINTMENT_DEDUCTION", 
         },
       });
 
@@ -141,6 +148,7 @@ export async function deductCreditsForAppointment(userId, doctorId) {
           },
         },
       });
+
 
       await tx.user.update({
         where: {

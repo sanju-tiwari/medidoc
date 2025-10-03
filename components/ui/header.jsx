@@ -10,6 +10,7 @@ import { CheckUser } from '@/lib/checkUser'
 
  async function Header() {
   const user = await CheckUser();
+  
     if(user?.role === "PATIENT"){
        await checkcredit(user)
     }
@@ -94,10 +95,20 @@ import { CheckUser } from '@/lib/checkUser'
                className=" h-9 bg-emerald-900/20 border-emerald-700/30 px-3 py-1 flex items-center gap-2 "
              >
             <CreditCard className=' h-3.5 w-3.5 text-emerald-400' />
-                <span className=' text-emerald-400'>
-                     {user?.credits}
-                     <span className=' hidden md:inline '>Credits</span>
-                </span>
+               <span className="text-emerald-400">
+                  {user && user.role !== "ADMIN" ? (
+                    <>
+                      {user.credits}{" "}
+                      <span className="hidden md:inline">
+                        {user?.role === "PATIENT"
+                          ? "Credits"
+                          : "Earned Credits"}
+                      </span>
+                    </>
+                  ) : (
+                    <>Pricing</>
+                  )}
+                </span> 
              </Badge>
             </Link>
           ) }
